@@ -122,8 +122,23 @@ export default function PatientsPage() {
     setSummaryPatient(patient);
   };
 
-  // Kéo danh sách bệnh nhân thật từ Supabase!
-  useEffect(() => { setIsLoaded(true); }, []);
+  // Nạp danh sách bệnh nhân từ localStorage khi mở trang
+  useEffect(() => {
+    const loadPatients = () => {
+      const saved = localStorage.getItem("khambenh_patients");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setPatients(parsed);
+        } catch (e) {}
+      }
+    };
+    loadPatients();
+    setIsLoaded(true);
+
+    window.addEventListener("khambenh_patients_updated", loadPatients);
+    return () => window.removeEventListener("khambenh_patients_updated", loadPatients);
+  }, []);
 
   useEffect(() => {
     if (isLoaded) {
