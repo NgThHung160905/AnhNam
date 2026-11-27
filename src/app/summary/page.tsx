@@ -140,8 +140,8 @@ const SAMPLE_PATIENT_NAMES = [
 
 export default function SummaryPage() {
   const router = useRouter();
-  const [selectedYear, setSelectedYear] = useState<number>(2026);
-  const [selectedMonth, setSelectedMonth] = useState<number>(9);
+  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(() => new Date().getMonth() + 1);
 
   // State dữ liệu thực tế từ máy người dùng
   const [diagnoses, setDiagnoses] = useState<any[]>([]);
@@ -257,6 +257,7 @@ export default function SummaryPage() {
           name: displayMedCode,
           quantity: m.medicineQuantity || 1,
           unit: m.medicineUnit ?? medInfo?.unit ?? "Viên",
+          route: m.medicineRoute ?? medInfo?.route ?? "Uống",
           price: priceNum,
           medDays: m.medDays || "",
           medTimes: m.medTimes || "",
@@ -503,10 +504,19 @@ export default function SummaryPage() {
     );
     const count = diagsToday.length;
     const rev = diagsToday.reduce((sum, d) => sum + d.revenue, 0);
+    const medFee = diagsToday.reduce((sum, d) => sum + d.medicineFee, 0);
+    const dayOfWeekNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    const dayOfWeek = dayOfWeekNames[now.getDay()];
 
     return {
+      day: curDay,
+      month: curMonth,
+      year: curYear,
+      dayOfWeek,
       count,
+      medicineFee: medFee,
       revenue: rev,
+      diagnoses: diagsToday,
       dateFormatted: `${String(curDay).padStart(2, '0')}/${String(curMonth).padStart(2, '0')}/${curYear}`
     };
   }, [processedDiagnoses]);
@@ -698,92 +708,38 @@ export default function SummaryPage() {
           </div>
         </div>
 
-        {/* ======================= 3 THẺ KPI TỔNG QUAN ======================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* 1. Doanh thu hôm nay (Tông Xanh Dương) */}
-          <div className="bg-white p-5 rounded-2xl border border-blue-200/80 shadow-xs hover:shadow-md transition-all relative overflow-hidden">
-            {/* Dải màu gradient trang trí trên đỉnh thẻ */}
-            <div
-              className="absolute top-0 left-0 right-0 h-1"
-              style={{ background: "linear-gradient(to right, #2563eb, #38bdf8)" }}
-            />
-
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2 uppercase tracking-wider">
-              <span>Doanh Thu Hôm Nay</span>
-              <span className="p-1.5 bg-blue-50 text-blue-600 rounded-lg border border-blue-100/80"><Calendar className="w-4 h-4" /></span>
-            </div>
-            <div className="text-2xl font-black text-slate-900 mb-1">
-              {formatVND(todayStats.revenue)}
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Số bệnh nhân: <strong className="text-blue-900">{todayStats.count} ca</strong></span>
-              <span className="text-blue-600 font-bold">{todayStats.dateFormatted}</span>
-            </div>
+        {/* ======================= THỐNG KÊ HÔM NAY (BỐ CỤC MỚI) ======================= */}
+        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 className="text-base sm:text-lg font-bold text-slate-800">
+              Thống kê hôm nay ngày: <span className="text-emerald-700">{todayStats.dateFormatted}</span> theo giờ hiện tại
+            </h3>
           </div>
-
-          {/* 2. Doanh thu tháng đang chọn (Đồng bộ màu chính xác theo cột trong Biểu đồ) */}
-          <div
-            className="bg-white p-5 rounded-2xl border shadow-xs hover:shadow-md transition-all relative overflow-hidden"
-            style={{ borderColor: `${selectedMonthPalette.from}40` }}
-          >
-            {/* Dải màu gradient trang trí theo đúng màu cột tháng trong biểu đồ */}
-            <div
-              className="absolute top-0 left-0 right-0 h-1 transition-all duration-300"
-              style={{ background: `linear-gradient(to right, ${selectedMonthPalette.from}, ${selectedMonthPalette.to})` }}
-            />
-
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2 uppercase tracking-wider">
-              <span>Doanh Thu Tháng {selectedMonth}</span>
-              <span
-                className="p-1.5 rounded-lg transition-colors"
-                style={{
-                  backgroundColor: `${selectedMonthPalette.from}18`,
-                  color: selectedMonthPalette.from
-                }}
-              >
-                <Receipt className="w-4 h-4" />
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 border border-slate-200 rounded-2xl p-3 sm:p-4">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <div className="inline-flex items-center gap-1.5 bg-amber-300/90 text-slate-900 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-amber-400/60 shadow-2xs">
+                <Calendar className="w-4 h-4 text-slate-800" />
+                <span>{todayStats.dateFormatted}</span>
+                <span className="font-medium text-slate-700">({todayStats.dayOfWeek})</span>
+              </div>
+              <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs sm:text-sm border border-blue-200">
+                {todayStats.count} ca
+              </span>
+              <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs sm:text-sm border border-rose-200">
+                {formatVND(todayStats.medicineFee)}
+              </span>
+              <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-black text-xs sm:text-sm border border-emerald-200">
+                {formatVND(todayStats.revenue)}
               </span>
             </div>
-
-            <div
-              className="text-2xl font-black mb-1 transition-colors"
-              style={{ color: selectedMonthPalette.from }}
+            <button
+              type="button"
+              onClick={() => setViewingDayModal({ day: todayStats.day, month: todayStats.month, year: todayStats.year, diags: todayStats.diagnoses })}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
             >
-              {formatVND(currentMonthStats.revenue)}
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>
-                Số bệnh nhân: <strong style={{ color: selectedMonthPalette.from }}>{currentMonthStats.patients} ca</strong>
-              </span>
-              <span
-                className="font-bold transition-colors"
-                style={{ color: selectedMonthPalette.from }}
-              >
-                Tháng {selectedMonth}/{selectedYear}
-              </span>
-            </div>
-          </div>
-
-          {/* 3. Doanh thu cả năm (Tông Xanh Lá Emerald) */}
-          <div className="bg-white p-5 rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md transition-all relative overflow-hidden">
-            {/* Dải màu gradient trang trí trên đỉnh thẻ */}
-            <div
-              className="absolute top-0 left-0 right-0 h-1"
-              style={{ background: "linear-gradient(to right, #059669, #34d399)" }}
-            />
-
-            <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2 uppercase tracking-wider">
-              <span>Doanh Thu Năm {selectedYear}</span>
-              <span className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg border border-emerald-100/80"><TrendingUp className="w-4 h-4" /></span>
-            </div>
-            <div className="text-2xl font-black text-emerald-600 mb-1">
-              {formatVND(currentYearStats.revenue)}
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Tổng cả năm: <strong className="text-emerald-900">{currentYearStats.patients} ca</strong></span>
-              <span className="text-emerald-700 font-bold">12 Tháng</span>
-            </div>
+              <Eye className="w-4 h-4 text-blue-600" />
+              <span>Xem chi tiết ({todayStats.count})</span>
+            </button>
           </div>
         </div>
 
@@ -1533,7 +1489,7 @@ export default function SummaryPage() {
                               <span className="font-medium">{item.unit}</span>
                             </div>
                             <div className="flex-1 min-w-[200px]">
-                              <span>Uống mỗi ngày {item.medTimes || "...."} lần, mỗi lần {item.medAmount || "...."} {item.medCustomUnit || item.unit || "viên"}, trong {item.medDays || "...."} ngày.</span>
+                              <span>{item.route || "Uống"} mỗi ngày {item.medTimes || "...."} lần, mỗi lần {item.medAmount || "...."} {item.medCustomUnit || item.unit || "viên"}, trong {item.medDays || "...."} ngày.</span>
                             </div>
                           </div>
                         </div>

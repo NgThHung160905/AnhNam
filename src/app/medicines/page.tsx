@@ -9,16 +9,16 @@ const formatVND = (amount: number) => {
 };
 
 const DUMMY_MEDICINES = [
-  { id: "T001", name: "Paracetamol 500mg", type: "Giảm đau hạ sốt", unit: "Viên", price: 2000, stock: 100 },
-  { id: "T002", name: "Amoxicillin 500mg", type: "Kháng sinh", unit: "Viên", price: 5000, stock: 200 },
-  { id: "T003", name: "Vitamin C 1000mg", type: "Vitamin", unit: "Hộp", price: 45000, stock: 50 },
+  { id: "T001", name: "Paracetamol 500mg", type: "Giảm đau hạ sốt", unit: "Viên", route: "Uống", price: 2000, stock: 100 },
+  { id: "T002", name: "Amoxicillin 500mg", type: "Kháng sinh", unit: "Viên", route: "Uống", price: 5000, stock: 200 },
+  { id: "T003", name: "Vitamin C 1000mg", type: "Vitamin", unit: "Hộp", route: "Uống", price: 45000, stock: 50 },
 ];
 
 export default function MedicinesPage() {
   const [medicines, setMedicines] = useState(DUMMY_MEDICINES);
   const [searchTerm, setSearchTerm] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newMed, setNewMed] = useState({ id: "", name: "", type: "", unit: "", price: "", stock: "" });
+  const [newMed, setNewMed] = useState({ id: "", name: "", type: "", unit: "", route: "", price: "", stock: "" });
   const [editingMedId, setEditingMedId] = useState<string | null>(null);
   const [deletingMed, setDeletingMed] = useState<any | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -104,7 +104,7 @@ export default function MedicinesPage() {
       window.dispatchEvent(new Event("khambenh_medicines_updated"));
     }
 
-    setNewMed({ id: "", name: "", type: "", unit: "", price: "", stock: "" });
+    setNewMed({ id: "", name: "", type: "", unit: "", route: "", price: "", stock: "" });
     setShowAddModal(false);
     setEditingMedId(null);
     setError("");
@@ -118,6 +118,7 @@ export default function MedicinesPage() {
       name: med.name,
       type: med.type,
       unit: med.unit,
+      route: med.route || "",
       price: med.price !== undefined && med.price !== null ? med.price.toString() : "",
       stock: med.stock !== undefined && med.stock !== null ? med.stock.toString() : "",
     });
@@ -186,14 +187,15 @@ export default function MedicinesPage() {
                   name: parsed.name || "",
                   type: parsed.type || "",
                   unit: parsed.unit || "",
+                  route: parsed.route || "",
                   price: parsed.price !== undefined && parsed.price !== null ? String(parsed.price) : "",
                   stock: parsed.stock !== undefined && parsed.stock !== null ? String(parsed.stock) : "",
                 });
               } catch {
-                setNewMed({ id: "", name: "", type: "", unit: "", price: "", stock: "" });
+                setNewMed({ id: "", name: "", type: "", unit: "", route: "", price: "", stock: "" });
               }
             } else {
-              setNewMed({ id: "", name: "", type: "", unit: "", price: "", stock: "" });
+              setNewMed({ id: "", name: "", type: "", unit: "", route: "", price: "", stock: "" });
             }
             setError("");
             setShowAddModal(true);
@@ -318,7 +320,7 @@ export default function MedicinesPage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
                     Loại <span className="text-red-500">*</span>
@@ -330,6 +332,11 @@ export default function MedicinesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Đơn vị</label>
                   <input type="text" value={newMed.unit} onChange={e => setNewMed({ ...newMed, unit: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white text-slate-900"
                     placeholder="Viên, Hộp, Vỉ..." />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Đường dùng</label>
+                  <input type="text" value={newMed.route} onChange={e => setNewMed({ ...newMed, route: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white text-slate-900"
+                    placeholder="Uống, Thoa da, Nhỏ tai..." />
                 </div>
               </div>
 

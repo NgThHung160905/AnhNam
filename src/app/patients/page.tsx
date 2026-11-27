@@ -123,17 +123,7 @@ export default function PatientsPage() {
   };
 
   // Kéo danh sách bệnh nhân thật từ Supabase!
-  useEffect(() => {
-    const saved = localStorage.getItem("khambenh_patients");
-    if (saved) {
-      try {
-        setPatients(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load patients from local storage", e);
-      }
-    }
-    setIsLoaded(true);
-  }, []);
+  useEffect(() => { setIsLoaded(true); }, []);
 
   useEffect(() => {
     if (isLoaded) {
@@ -472,3 +462,5 @@ export default function PatientsPage() {
     </div>
   );
 }
+
+

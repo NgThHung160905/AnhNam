@@ -39,6 +39,8 @@ const Autocomplete = ({ id, value, onChange, onSelect, options, getOptionLabel, 
       <input
         id={id}
         type="text"
+        autoComplete="off"
+        spellCheck={false}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -152,7 +154,7 @@ export default function DiagnosisPage() {
     return dateStr;
   };
 
-  const [newDiag, setNewDiag] = useState<any>({ patientName: "", patientId: "", weight: "", doctorName: "", diagnosis: "", medicalHistory: "", date: getCurrentFormattedDate(), followUpDate: "", serviceName: "", serviceFee: 50000, notes: "", medicines: [{ ...EMPTY_MED_LINE }] });
+  const [newDiag, setNewDiag] = useState<any>({ patientName: "", patientId: "", age: "", weight: "", doctorName: "", diagnosis: "", medicalHistory: "", date: getCurrentFormattedDate(), followUpDate: "", serviceName: "", serviceFee: 50000, notes: "", medicines: [{ ...EMPTY_MED_LINE }] });
   const [editingDiagId, setEditingDiagId] = useState<number | null>(null);
   const [deletingDiag, setDeletingDiag] = useState<any | null>(null);
   const [error, setError] = useState("");
@@ -295,6 +297,7 @@ export default function DiagnosisPage() {
           name: displayCode,
           quantity: m.medicineQuantity || 1,
           unit: m.medicineUnit ?? medInfo?.unit ?? "Viên",
+          route: m.medicineRoute ?? medInfo?.route ?? "Uống",
           price: priceNum,
           medDays: m.medDays || "",
           medTimes: m.medTimes || "",
@@ -459,7 +462,7 @@ export default function DiagnosisPage() {
     }
   }, [newDiag, showAddModal, editingDiagId, isLoaded]);
 
-  const resetNewDiag = () => ({ patientName: "", patientId: "", weight: "", doctorName: "", diagnosis: "", medicalHistory: "", date: getCurrentFormattedDate(), followUpDate: "", serviceName: "", serviceFee: 50000, notes: "", medicines: [{ ...EMPTY_MED_LINE }] });
+  const resetNewDiag = () => ({ patientName: "", patientId: "", age: "", weight: "", doctorName: "", diagnosis: "", medicalHistory: "", date: getCurrentFormattedDate(), followUpDate: "", serviceName: "", serviceFee: 50000, notes: "", medicines: [{ ...EMPTY_MED_LINE }] });
 
   const handleSaveDiag = () => {
     if (!newDiag.patientName.trim() || !newDiag.diagnosis.trim()) {
@@ -628,9 +631,13 @@ export default function DiagnosisPage() {
     const existingWeight = diag.weight !== undefined && diag.weight !== null && diag.weight !== ""
       ? diag.weight
       : (matchedPt?.weight || "");
+    const existingAge = diag.age !== undefined && diag.age !== null && diag.age !== ""
+      ? diag.age
+      : (matchedPt?.dob ? calculateAge(matchedPt.dob) : "");
     setNewDiag({ 
       patientName: diag.patientName, 
       patientId: diag.patientId || (matchedPt ? matchedPt.id : ""),
+      age: existingAge,
       weight: existingWeight,
       doctorName: diag.doctorName, 
       diagnosis: diag.diagnosis, 
@@ -738,6 +745,7 @@ export default function DiagnosisPage() {
           if (medInfo) {
             updated.medicineName = medInfo.name;
             if (medInfo.id) updated.medicineId = medInfo.id;
+            updated.medicineRoute = medInfo.route || "Uống";
             const priceNum = typeof medInfo.price === "number"
               ? medInfo.price
               : (parseInt(String(medInfo.price || "0").replace(/\D/g, ""), 10) || 0);
@@ -1017,7 +1025,7 @@ export default function DiagnosisPage() {
                 <h4 className="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
                   <ClipboardList className="w-4 h-4 text-purple-600" /> Thông Tin Khám
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-slate-700 mb-1 flex justify-between items-center">
                       <span>Tên Bệnh Nhân</span>
@@ -1043,6 +1051,7 @@ export default function DiagnosisPage() {
                           ...prev,
                           patientName: val,
                           patientId: pt ? pt.id : (val === "" ? "" : prev.patientId),
+                          age: pt?.dob ? calculateAge(pt.dob) : (val === "" ? "" : prev.age),
                           weight: pt?.weight !== undefined && pt?.weight !== "" ? pt.weight : prev.weight
                         }));
                       }}
@@ -1050,6 +1059,7 @@ export default function DiagnosisPage() {
                         ...prev,
                         patientName: pt.name,
                         patientId: pt.id,
+                        age: pt.dob ? calculateAge(pt.dob) : "",
                         weight: pt.weight !== undefined && pt.weight !== "" ? pt.weight : prev.weight
                       }))}
                       options={savedPatients}
@@ -1080,6 +1090,17 @@ export default function DiagnosisPage() {
                   </div>
 
                   <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Tuổi</label>
+                    <input
+                      type="text"
+                      value={newDiag.age ?? ""}
+                      onChange={e => setNewDiag({ ...newDiag, age: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-slate-50 text-slate-900"
+                      placeholder="Tự hiện theo BN"
+                    />
+                  </div>
+
+                  <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Cân nặng</label>
                     <div className="relative">
                       <input
@@ -1093,7 +1114,7 @@ export default function DiagnosisPage() {
                     </div>
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-4">
                     <label className="block text-sm font-medium text-slate-700 mb-1">Bác sĩ khám</label>
                     <select
                       value={newDiag.doctorName || ""}
@@ -1106,7 +1127,7 @@ export default function DiagnosisPage() {
                     </select>
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-4">
                     <label className="block text-sm font-medium text-slate-700 mb-1">Bệnh sử – Khám</label>
                     <textarea
                       rows={2}
@@ -1116,7 +1137,7 @@ export default function DiagnosisPage() {
                       placeholder="Nhập bệnh sử, triệu chứng và kết quả khám (ví dụ: Sốt 3 ngày, ho...)"
                     />
                   </div>
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-4">
                     <label className="block text-sm font-medium text-slate-700 mb-1">Chẩn đoán</label>
                     <input type="text" value={newDiag.diagnosis} onChange={e => setNewDiag({ ...newDiag, diagnosis: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-slate-900"
                       placeholder="Bệnh..." />
@@ -1211,7 +1232,7 @@ export default function DiagnosisPage() {
                                     onChange={(val: string) => {
                                       const cleanVal = val.trim().toLowerCase();
                                       const matched = availableMedicines.find((m: any) =>
-                                        m.id && m.id.trim().toLowerCase() === cleanVal
+                                        Number(m.stock ?? 0) >= 1 && m.id && m.id.trim().toLowerCase() === cleanVal
                                       );
                                       if (matched) {
                                         updateMedLine(idx, "medicineName", matched.name);
@@ -1231,7 +1252,7 @@ export default function DiagnosisPage() {
                                         }
                                       }, 60);
                                     }}
-                                    options={availableMedicines}
+                                    options={availableMedicines.filter((m: any) => Number(m.stock ?? 0) >= 1)}
                                     getOptionLabel={(m: any) => m.name}
                                     filterOption={(m: any, query: string) => {
                                       if (!query) return true;
@@ -1677,7 +1698,7 @@ export default function DiagnosisPage() {
                               <span className="font-medium">{item.unit}</span>
                             </div>
                             <div className="flex-1 min-w-[200px]">
-                              <span>Uống mỗi ngày {item.medTimes || "...."} lần, mỗi lần {item.medAmount || "...."} {item.medCustomUnit || item.unit || "viên"}, trong {item.medDays || "...."} ngày.</span>
+                              <span>{item.route || "Uống"} mỗi ngày {item.medTimes || "...."} lần, mỗi lần {item.medAmount || "...."} {item.medCustomUnit || item.unit || "viên"}, trong {item.medDays || "...."} ngày.</span>
                             </div>
                           </div>
                         </div>
