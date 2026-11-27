@@ -169,9 +169,15 @@ export default function PatientsPage() {
     return searchWords.every(sw => textWords.some(tw => tw.startsWith(sw)));
   };
 
-  const filteredPatients = patients.filter(p => {
-    return matchSearch(p.name, searchTerm) || matchSearch(p.id, searchTerm) || matchSearch(formatPatientCode(p.id), searchTerm);
-  });
+  const filteredPatients = patients
+    .filter(p => {
+      return matchSearch(p.name, searchTerm) || matchSearch(p.id, searchTerm) || matchSearch(formatPatientCode(p.id), searchTerm);
+    })
+    .sort((a, b) => {
+      const numA = parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
+      const numB = parseInt(String(b.id || "").replace(/\D/g, ""), 10) || 0;
+      return numB - numA;
+    });
 
   const totalPages = Math.ceil(filteredPatients.length / itemsPerPage);
   const safeCurrentPage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
